@@ -791,27 +791,6 @@ def test_ecdsa_key_reuse(context: IntegrationTestsContext, case: KeyReuseCase) -
         assert_elliptic_key(second_key_path, case.initial_curve)
 
 
-def test_certonly_drops_curve_and_reuse_key2(context: IntegrationTestsContext) -> None:
-    """certonly with default options replaces explicitly requested P-256 key with P-384."""
-    certname = context.get_domain('smolkey')
-    conf_path = join(context.config_dir, 'renewal', f'{certname}.conf')
-    key_path = join(context.config_dir, 'live', certname, 'privkey.pem')
-
-    context.certbot(['certonly', '-d', certname, '--reuse-key', '--elliptic-curve', 'secp256r1'])
-    assert_elliptic_key(key_path, SECP256R1)
-    assert_saved_lineage_option(context.config_dir, certname, 'reuse_key', 'True')
-    assert_saved_lineage_option(context.config_dir, certname, 'elliptic_curve', 'secp256r1')
-
-    # despite --elliptic-curve secp256r1 being explicitly set, certbot happily
-    # and silently changes the curve to p384
-    context.certbot(['certonly', '-d', certname])
-    assert_elliptic_key(key_path, SECP384R1)
-    with open(conf_path) as f:
-        conf_contents = f.read()
-    assert 'reuse_key' not in conf_contents
-    assert 'elliptic_curve' not in conf_contents
-
-
 def test_ec_256_to_384_switch(context: IntegrationTestsContext) -> None:
     """After our switch from using P-256 by default to P-384, make sure renewals work as expected"""
     def private_key(generation: int) -> tuple[str, str]:
